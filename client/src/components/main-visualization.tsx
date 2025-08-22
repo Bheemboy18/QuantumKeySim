@@ -255,20 +255,27 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
 
         {/* Data Packets in Transit */}
         {dataPackets.map(packet => {
-          // Improved positioning calculation to prevent collision with Bob
-          const maxPosition = 85; // Stop at 85% to avoid collision with Bob (at right-8)
-          const adjustedPosition = Math.min(packet.position, 100) * (maxPosition / 100);
-          const leftPercentage = 8 + adjustedPosition * 0.68; // Start at 8% (after Alice), max at 85%
+          // Keep packets on the channel line, but stop before Bob
+          let leftPercentage;
+          
+          if (packet.stage === 'encrypting') {
+            // Stay near Alice during encryption
+            leftPercentage = 12;
+          } else if (packet.stage === 'decrypting' || packet.stage === 'complete') {
+            // Position near Bob but not overlapping (80% max)
+            leftPercentage = 80;
+          } else {
+            // Normal transmission - smooth movement along channel
+            const maxPosition = 80; // Stop at 80% to avoid collision with Bob
+            leftPercentage = 12 + (Math.min(packet.position, 100) / 100) * (maxPosition - 12);
+          }
           
           return (
             <div
               key={packet.id}
-              className="absolute z-30 transition-all duration-100"
+              className="absolute top-1/2 z-30 transition-all duration-100"
               style={{ 
                 left: `${leftPercentage}%`,
-                top: packet.stage === 'decrypting' || packet.stage === 'complete' 
-                  ? 'calc(50% + 60px)' // Position below channel for final stages
-                  : '50%',
                 transform: 'translate(-50%, -50%)'
               }}
             >
@@ -291,9 +298,9 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
                     packet.isCorrupted ? <ShieldAlert className="text-white" size={12} /> : <Shield className="text-white" size={12} />
                   )}
                 </div>
-                {/* Only show status text for active stages to reduce clutter */}
+                {/* Status text positioned above packet to avoid collision with channel */}
                 {(packet.stage === 'encrypting' || packet.stage === 'decrypting' || packet.stage === 'intercepted') && (
-                  <div className="text-xs bg-black/80 px-2 py-1 rounded border border-white/20">
+                  <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-xs bg-black/80 px-2 py-1 rounded border border-white/20 whitespace-nowrap">
                     {packet.stage === 'encrypting' && 'Encrypting'}
                     {packet.stage === 'decrypting' && 'Decrypting'} 
                     {packet.stage === 'intercepted' && 'Intercepted!'}
