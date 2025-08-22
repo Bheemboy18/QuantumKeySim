@@ -5,6 +5,8 @@ import QubitVisualization from './qubit-visualization';
 import SessionStats from './session-stats';
 import KeyGeneration from './key-generation';
 import ProtocolSteps from './protocol-steps';
+import DataEncryptionDemo from './data-encryption-demo';
+import TransmissionVisualization from './transmission-visualization';
 import { Atom } from 'lucide-react';
 
 export default function BB84Simulator() {
@@ -39,8 +41,8 @@ export default function BB84Simulator() {
                 <Atom className="text-white" size={20} />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">BB84 Quantum Key Distribution</h1>
-                <p className="text-sm text-gray-600">Secure Key Exchange Simulation</p>
+                <h1 className="text-2xl font-bold text-gray-900">BB84 Quantum Cryptography Simulator</h1>
+                <p className="text-sm text-gray-600">Complete Encryption & Eavesdropping Demonstration</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -74,6 +76,9 @@ export default function BB84Simulator() {
           onReset={handleResetProtocol}
         />
 
+        {/* Transmission Visualization - Full Width */}
+        <TransmissionVisualization state={state} />
+
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
           {/* Left Column: Qubit Visualization */}
           <div className="xl:col-span-1">
@@ -87,6 +92,9 @@ export default function BB84Simulator() {
             <ProtocolSteps state={state} />
           </div>
         </div>
+
+        {/* Data Encryption Demo - Full Width */}
+        <DataEncryptionDemo state={state} />
       </main>
 
       <footer className="bg-white border-t border-gray-200 mt-12">
