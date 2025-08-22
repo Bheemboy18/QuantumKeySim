@@ -87,6 +87,12 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
     await new Promise(resolve => setTimeout(resolve, 1000));
     
     setDataPackets(prev => prev.map(p => p.id === packetId ? { ...p, stage: 'complete' } : p));
+    
+    // Auto-cleanup after 3 seconds to prevent visual clutter
+    setTimeout(() => {
+      setDataPackets(prev => prev.filter(p => p.id !== packetId));
+    }, 3000);
+    
     setIsTransmitting(false);
   };
 
@@ -129,6 +135,18 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
   const clearTransmissions = () => {
     setDataPackets([]);
   };
+
+  // Auto-cleanup old completed packets to prevent clutter
+  useEffect(() => {
+    const cleanup = setInterval(() => {
+      setDataPackets(prev => {
+        const cutoff = Date.now() - 10000; // Remove packets older than 10 seconds
+        return prev.filter(packet => packet.id > cutoff);
+      });
+    }, 5000);
+
+    return () => clearInterval(cleanup);
+  }, []);
 
   return (
     <div className="bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900 rounded-2xl shadow-2xl p-8 text-white mb-8">
@@ -177,11 +195,11 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
               <div className="text-lg font-bold text-green-300">Bob</div>
               <div className="text-xs text-green-200">Receiver</div>
             </div>
-            {/* Decryption Status */}
+            {/* Decryption Status - positioned to avoid collision */}
             {dataPackets.some(p => p.stage === 'decrypting') && (
-              <div className="flex items-center space-x-1 text-yellow-300 animate-pulse">
+              <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 flex items-center space-x-1 text-yellow-300 animate-pulse bg-black/70 px-2 py-1 rounded">
                 <Unlock size={12} />
-                <span className="text-xs">Decrypting...</span>
+                <span className="text-xs whitespace-nowrap">Decrypting...</span>
               </div>
             )}
           </div>
@@ -236,40 +254,55 @@ export default function MainVisualization({ state }: MainVisualizationProps) {
         </div>
 
         {/* Data Packets in Transit */}
-        {dataPackets.map(packet => (
-          <div
-            key={packet.id}
-            className="absolute top-1/2 transform -translate-y-1/2 z-30 transition-all duration-100"
-            style={{ 
-              left: `${24 + (packet.position * 0.52)}%`,
-              transform: 'translateY(-50%)'
-            }}
-          >
-            <div className={`flex flex-col items-center space-y-1 ${
-              packet.isIntercepted ? 'animate-bounce' : ''
-            }`}>
-              {/* Data Packet Visual */}
-              <div className={`w-8 h-6 rounded-lg border-2 flex items-center justify-center ${
-                packet.isCorrupted 
-                  ? 'bg-red-500 border-red-300 animate-pulse'
-                  : packet.stage === 'encrypting' || packet.stage === 'decrypting'
-                  ? 'bg-yellow-500 border-yellow-300 animate-pulse'
-                  : 'bg-blue-500 border-blue-300'
+        {dataPackets.map(packet => {
+          // Improved positioning calculation to prevent collision with Bob
+          const maxPosition = 85; // Stop at 85% to avoid collision with Bob (at right-8)
+          const adjustedPosition = Math.min(packet.position, 100) * (maxPosition / 100);
+          const leftPercentage = 8 + adjustedPosition * 0.68; // Start at 8% (after Alice), max at 85%
+          
+          return (
+            <div
+              key={packet.id}
+              className="absolute z-30 transition-all duration-100"
+              style={{ 
+                left: `${leftPercentage}%`,
+                top: packet.stage === 'decrypting' || packet.stage === 'complete' 
+                  ? 'calc(50% + 60px)' // Position below channel for final stages
+                  : '50%',
+                transform: 'translate(-50%, -50%)'
+              }}
+            >
+              <div className={`flex flex-col items-center space-y-1 ${
+                packet.isIntercepted ? 'animate-bounce' : ''
               }`}>
-                {packet.stage === 'encrypting' && <Lock className="text-white" size={12} />}
-                {packet.stage === 'transmitting' && <Radio className="text-white" size={12} />}
-                {packet.stage === 'intercepted' && <AlertTriangle className="text-white" size={12} />}
-                {packet.stage === 'decrypting' && <Unlock className="text-white" size={12} />}
-                {packet.stage === 'complete' && (
-                  packet.isCorrupted ? <ShieldAlert className="text-white" size={12} /> : <Shield className="text-white" size={12} />
+                {/* Data Packet Visual */}
+                <div className={`w-8 h-6 rounded-lg border-2 flex items-center justify-center ${
+                  packet.isCorrupted 
+                    ? 'bg-red-500 border-red-300 animate-pulse'
+                    : packet.stage === 'encrypting' || packet.stage === 'decrypting'
+                    ? 'bg-yellow-500 border-yellow-300 animate-pulse'
+                    : 'bg-blue-500 border-blue-300'
+                }`}>
+                  {packet.stage === 'encrypting' && <Lock className="text-white" size={12} />}
+                  {packet.stage === 'transmitting' && <Radio className="text-white" size={12} />}
+                  {packet.stage === 'intercepted' && <AlertTriangle className="text-white" size={12} />}
+                  {packet.stage === 'decrypting' && <Unlock className="text-white" size={12} />}
+                  {packet.stage === 'complete' && (
+                    packet.isCorrupted ? <ShieldAlert className="text-white" size={12} /> : <Shield className="text-white" size={12} />
+                  )}
+                </div>
+                {/* Only show status text for active stages to reduce clutter */}
+                {(packet.stage === 'encrypting' || packet.stage === 'decrypting' || packet.stage === 'intercepted') && (
+                  <div className="text-xs bg-black/80 px-2 py-1 rounded border border-white/20">
+                    {packet.stage === 'encrypting' && 'Encrypting'}
+                    {packet.stage === 'decrypting' && 'Decrypting'} 
+                    {packet.stage === 'intercepted' && 'Intercepted!'}
+                  </div>
                 )}
               </div>
-              <div className="text-xs bg-black/50 px-1 rounded">
-                {packet.stage}
-              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {/* Warning Overlay when Eve is Active */}
         {state.eveActive && (
