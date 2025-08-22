@@ -78,16 +78,17 @@ export default function BB84Simulator() {
         {/* Main Visualization - The Star of the Show */}
         <MainVisualization state={state} />
 
+        {/* Key Generation - Full Width */}
+        <KeyGeneration state={state} />
+
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-          {/* Left Column: Protocol Control & Progress */}
+          {/* Left Column: Protocol Steps */}
           <div>
-            <KeyGeneration state={state} />
             <ProtocolSteps state={state} />
           </div>
 
-          {/* Right Column: Technical Details */}
+          {/* Right Column: Session Statistics */}
           <div>
-            <QubitVisualization state={state} />
             <SessionStats state={state} />
           </div>
         </div>
