@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { BB84Protocol, BB84State } from '@/lib/bb84-protocol';
+import MainVisualization from './main-visualization';
 import ControlPanel from './control-panel';
 import QubitVisualization from './qubit-visualization';
 import SessionStats from './session-stats';
 import KeyGeneration from './key-generation';
 import ProtocolSteps from './protocol-steps';
-import DataEncryptionDemo from './data-encryption-demo';
-import TransmissionVisualization from './transmission-visualization';
 import { Atom } from 'lucide-react';
 
 export default function BB84Simulator() {
@@ -76,25 +75,22 @@ export default function BB84Simulator() {
           onReset={handleResetProtocol}
         />
 
-        {/* Transmission Visualization - Full Width */}
-        <TransmissionVisualization state={state} />
+        {/* Main Visualization - The Star of the Show */}
+        <MainVisualization state={state} />
 
-        <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-          {/* Left Column: Qubit Visualization */}
-          <div className="xl:col-span-1">
-            <QubitVisualization state={state} />
-            <SessionStats state={state} />
-          </div>
-
-          {/* Right Column: Key Generation & Protocol Steps */}
-          <div className="xl:col-span-2">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+          {/* Left Column: Protocol Control & Progress */}
+          <div>
             <KeyGeneration state={state} />
             <ProtocolSteps state={state} />
           </div>
-        </div>
 
-        {/* Data Encryption Demo - Full Width */}
-        <DataEncryptionDemo state={state} />
+          {/* Right Column: Technical Details */}
+          <div>
+            <QubitVisualization state={state} />
+            <SessionStats state={state} />
+          </div>
+        </div>
       </main>
 
       <footer className="bg-white border-t border-gray-200 mt-12">
